@@ -252,3 +252,31 @@ export async function POST(req: Request) {
       const updated = await prisma.room.update({
         where: { number: body.number },
         data: {
+    if (body.action === "updateRoom") {
+      const updated = await prisma.room.update({
+        where: { number: body.number },
+        data: {
+          status: body.status,
+          guestName: body.status === "Occupied" ? body.guestName || "Guest" : null,
+        },
+      });
+      return NextResponse.json(updated);
+    }
+
+    if (body.action === "addRoom") {
+      const created = await prisma.room.create({
+        data: { number: body.number, type: body.type, status: "Available" },
+      });
+      return NextResponse.json(created);
+    }
+
+    if (body.action === "sendReportNow") {
+      const result = await sendDailyHotelReport(body.email);
+      return NextResponse.json(result);
+    }
+
+    return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+  } catch (e) {
+    return NextResponse.json({ error: String(e) }, { status: 500 });
+  }
+}
