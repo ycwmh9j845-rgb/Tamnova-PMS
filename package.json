@@ -1,11 +1,11 @@
 {
-  "name": "nexora-guest-services",
+  "name": "tamnova-pms",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npx prisma generate && npx prisma db push && next build",
-    "start": "next start"
+    "build": "npx prisma generate && next build",
+    "start": "npx prisma db push && next start"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
