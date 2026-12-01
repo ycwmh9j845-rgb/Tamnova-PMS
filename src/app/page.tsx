@@ -1,10 +1,11 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
 import StaffDashboard from "./components/StaffDashboard";
+import ManagerDashboard from "./components/ManagerDashboard";
 import GuestPortal from "./components/GuestPortal";
 
 export default function TamnovaPlatform() {
-  const [tab, setTab] = useState<"staff" | "guest">("staff");
+  const [tab, setTab] = useState<"staff" | "manager" | "guest">("staff");
   const [rooms, setRooms] = useState([]);
   const [requests, setRequests] = useState([]);
   const [reviews, setReviews] = useState([]);
@@ -55,23 +56,25 @@ export default function TamnovaPlatform() {
   }, []);
 
   const postAction = async (payload: any) => {
-    await fetch("/api/nexora", {
+    const res = await fetch("/api/nexora", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    const data = await res.json();
     await loadData();
+    return data;
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50/80 to-stone-200 p-4 sm:p-8 font-sans text-stone-800">
+    <main className="min-h-screen bg-[#FAF8F5] p-4 sm:p-8 font-sans text-stone-800">
       {newAlert && (
         <div className="fixed top-5 right-5 z-50 bg-amber-600 text-white px-6 py-3.5 rounded-full shadow-xl font-bold text-sm animate-bounce">
           {newAlert}
         </div>
       )}
 
-      <header className="max-w-6xl mx-auto bg-white/95 backdrop-blur-md border border-amber-300/60 px-6 py-3.5 rounded-full shadow-lg flex flex-wrap justify-between items-center gap-4 mb-8">
+      <header className="max-w-6xl mx-auto bg-white border border-amber-300/60 px-6 py-3.5 rounded-full shadow-md flex flex-wrap justify-between items-center gap-4 mb-8">
         <div className="flex items-center gap-3.5">
           <img
             src="/logo.png"
@@ -85,27 +88,36 @@ export default function TamnovaPlatform() {
         </div>
 
         {!qrRoom && (
-          <nav className="flex items-center bg-stone-200/80 p-1.5 rounded-full gap-1">
+          <nav className="flex flex-wrap items-center bg-stone-200/80 p-1.5 rounded-full gap-1">
             <button
               type="button"
               onClick={playBeep}
-              className="px-3.5 py-2 rounded-full text-xs font-bold text-stone-700 hover:bg-white transition"
+              className="px-3 py-2 rounded-full text-xs font-bold text-stone-700 hover:bg-white transition"
             >
-              🔔 Test Sound
+              🔔
             </button>
             <button
               type="button"
               onClick={() => setTab("staff")}
-              className={`px-5 py-2 rounded-full text-xs font-bold transition ${
+              className={`px-4 py-2 rounded-full text-xs font-bold transition ${
                 tab === "staff" ? "bg-stone-900 text-white shadow-sm" : "text-stone-700 hover:text-stone-900"
               }`}
             >
-              Front Office
+              Staff Desk
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("manager")}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition ${
+                tab === "manager" ? "bg-rose-700 text-white shadow-sm" : "text-stone-700 hover:text-stone-900"
+              }`}
+            >
+              👔 Managers
             </button>
             <button
               type="button"
               onClick={() => setTab("guest")}
-              className={`px-5 py-2 rounded-full text-xs font-bold transition ${
+              className={`px-4 py-2 rounded-full text-xs font-bold transition ${
                 tab === "guest" ? "bg-amber-600 text-white shadow-sm" : "text-stone-700 hover:text-stone-900"
               }`}
             >
@@ -116,18 +128,27 @@ export default function TamnovaPlatform() {
       </header>
 
       <section className="max-w-6xl mx-auto">
-        {tab === "staff" ? (
+        {tab === "staff" && (
           <StaffDashboard
             rooms={rooms}
             requests={requests}
-            reviews={reviews}
             onUpdateStatus={(id: number, status: string) => postAction({ action: "updateRequest", id, status })}
             onUpdateRoom={(number: string, status: string, guestName: string | null) =>
               postAction({ action: "updateRoom", number, status, guestName })
             }
             onAddRoom={(number: string, type: string) => postAction({ action: "addRoom", number, type })}
           />
-        ) : (
+        )}
+
+        {tab === "manager" && (
+          <ManagerDashboard
+            requests={requests}
+            reviews={reviews}
+            onSendReport={(email?: string) => postAction({ action: "sendReportNow", email })}
+          />
+        )}
+
+        {tab === "guest" && (
           <GuestPortal
             rooms={rooms}
             defaultRoom={qrRoom}

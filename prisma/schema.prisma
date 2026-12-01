@@ -27,7 +27,9 @@ model ServiceRequest {
 model GuestReview {
   id        Int      @id @default(autoincrement())
   room      String
+  service   String   @default("General Service")
   rating    Int
   comment   String?
   createdAt DateTime @default(now())
 }
+

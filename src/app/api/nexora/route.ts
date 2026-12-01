@@ -25,6 +25,7 @@ async function sendDailyHotelReport(targetEmail?: string) {
 
   const reviews = await prisma.guestReview.findMany({
     where: { createdAt: { gte: startOfDay } },
+    orderBy: { createdAt: "desc" },
   });
 
   const avgRating =
@@ -60,20 +61,43 @@ async function sendDailyHotelReport(targetEmail?: string) {
     })
     .join("");
 
+  const reviewsRows = reviews
+    .map(
+      (r: any) => `<tr>
+        <td style="padding:8px;border:1px solid #ddd;">Room ${r.room}</td>
+        <td style="padding:8px;border:1px solid #ddd;">${r.service}</td>
+        <td style="padding:8px;border:1px solid #ddd;">${"⭐".repeat(r.rating)}</td>
+        <td style="padding:8px;border:1px solid #ddd;">${r.comment || "-"}</td>
+      </tr>`
+    )
+    .join("");
+
   const htmlReport = `
     <div style="font-family:sans-serif;color:#1e293b;">
-      <h2>TAMNOVA PMS - Daily Operations Report (${new Date().toLocaleDateString()})</h2>
-      <p>Total Requests Today: <strong>${requests.length}</strong> | Guest Rating Today: <strong>⭐ ${avgRating} / 5 (${reviews.length} reviews)</strong></p>
-      <table style="border-collapse:collapse;width:100%;max-width:600px;text-align:left;">
+      <h2>TAMNOVA PMS - Confidential Manager Report (${new Date().toLocaleDateString()})</h2>
+      <p>Total Requests Today: <strong>${requests.length}</strong> | Service Rating Avg: <strong>⭐ ${avgRating} / 5 (${reviews.length} reviews)</strong></p>
+      <table style="border-collapse:collapse;width:100%;max-width:600px;text-align:left;margin-bottom:20px;">
         <thead>
           <tr style="background:#f1f5f9;">
             <th style="padding:8px;border:1px solid #ddd;">Department</th>
-            <th style="padding:8px;border:1px solid #ddd;">Total Requests</th>
+            <th style="padding:8px;border:1px solid #ddd;">Total</th>
             <th style="padding:8px;border:1px solid #ddd;">Closed</th>
-            <th style="padding:8px;border:1px solid #ddd;">Avg Closure Time</th>
+            <th style="padding:8px;border:1px solid #ddd;">Avg Closure</th>
           </tr>
         </thead>
         <tbody>${summaryRows}</tbody>
+      </table>
+      <h3>Service Ratings (Managers Only)</h3>
+      <table style="border-collapse:collapse;width:100%;max-width:600px;text-align:left;">
+        <thead>
+          <tr style="background:#fef3c7;">
+            <th style="padding:8px;border:1px solid #ddd;">Room</th>
+            <th style="padding:8px;border:1px solid #ddd;">Service</th>
+            <th style="padding:8px;border:1px solid #ddd;">Rating</th>
+            <th style="padding:8px;border:1px solid #ddd;">Comment</th>
+          </tr>
+        </thead>
+        <tbody>${reviewsRows || '<tr><td colspan="4" style="padding:8px;border:1px solid #ddd;">No service reviews today</td></tr>'}</tbody>
       </table>
     </div>
   `;
@@ -89,7 +113,7 @@ async function sendDailyHotelReport(targetEmail?: string) {
   await transporter.sendMail({
     from: `"TAMNOVA PMS Reports" <${process.env.EMAIL_USER}>`,
     to: targetEmail || process.env.MANAGER_EMAIL,
-    subject: `TAMNOVA Daily Hotel Report - ${new Date().toLocaleDateString()}`,
+    subject: `TAMNOVA Manager Report - ${new Date().toLocaleDateString()}`,
     html: htmlReport,
   });
 
@@ -136,7 +160,12 @@ export async function POST(req: Request) {
 
     if (body.action === "createReview") {
       const newRev = await prisma.guestReview.create({
-        data: { room: body.room, rating: Number(body.rating), comment: body.comment || "" },
+        data: {
+          room: body.room,
+          service: body.service || "General Service",
+          rating: Number(body.rating),
+          comment: body.comment || "",
+        },
       });
       return NextResponse.json(newRev);
     }

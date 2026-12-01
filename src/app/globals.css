@@ -1,7 +1,1 @@
 @import "tailwindcss";
-
-html, body {
-  background-color: #FAF8F5 !important;
-  color: #1C1917 !important;
-  color-scheme: light !important;
-}
