@@ -253,3 +253,58 @@ export default function StaffDashboard({
       </div>
 
       {/* Active Guest Requests & Live Timer */}
+      <div className="bg-white rounded-3xl border border-stone-200/80 shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-stone-100 flex justify-between items-center">
+          <h2 className="font-extrabold text-stone-800 text-sm">Active Guest Requests & Live Timer</h2>
+          <span className="text-xs font-mono text-stone-400">{now ? new Date(now).toLocaleTimeString() : ""}</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-[#FAF8F5] text-[11px] uppercase text-stone-400">
+              <tr>
+                <th className="p-4">Room</th>
+                <th className="p-4">Department</th>
+                <th className="p-4">Service</th>
+                <th className="p-4">Requested At</th>
+                <th className="p-4">Elapsed / Closed</th>
+                <th className="p-4">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {requests.map((req: any) => (
+                <tr key={req.id} className="hover:bg-[#FAF8F5]">
+                  <td className="p-4 font-black text-stone-900">Room {req.room}</td>
+                  <td className="p-4 text-xs font-bold text-stone-600">{req.category}</td>
+                  <td className="p-4 font-bold text-stone-800">{req.details}</td>
+                  <td className="p-4 text-xs font-mono text-stone-500">{formatTime(req.createdAt)}</td>
+                  <td className="p-4">
+                    {req.status === "Completed" ? (
+                      <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+                        ✓ {formatDuration(req.createdAt, req.completedAt)}
+                      </span>
+                    ) : (
+                      <span className="bg-amber-100 text-amber-800 text-xs font-mono font-bold px-3 py-1 rounded-full">
+                        ⏱ {formatDuration(req.createdAt)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="p-4">
+                    <select
+                      value={req.status}
+                      onChange={(e) => onUpdateStatus(req.id, e.target.value)}
+                      className="text-xs font-bold px-3 py-1.5 rounded-full border border-stone-200 bg-white"
+                    >
+                      <option value="Pending">Pending</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Completed">Completed</option>
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
