@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TAMNOVA</string>
+    <string name="title_activity_main">TAMNOVA</string>
+    <string name="package_name">com.tamnova.hospitality</string>
+    <string name="custom_url_scheme">com.tamnova.hospitality</string>
+</resources>
