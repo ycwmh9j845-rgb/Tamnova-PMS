@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'TAMNOVA',
   webDir: 'public',
   server: {
-    url: 'https://railway.app',
+    url: 'https://tamnova-pms-production.up.railway.app',
 
     cleartext: true
   }
