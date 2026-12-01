@@ -4,15 +4,15 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  url      = "file:./dev.db"
 }
 
 model Room {
   id        Int      @id @default(autoincrement())
   number    String   @unique
   type      String
-  guestName String?
   status    String   @default("Available")
+  guestName String?
 }
 
 model ServiceRequest {
@@ -24,6 +24,7 @@ model ServiceRequest {
   createdAt   DateTime  @default(now())
   completedAt DateTime?
 }
+
 model GuestReview {
   id        Int      @id @default(autoincrement())
   room      String
@@ -33,3 +34,17 @@ model GuestReview {
   createdAt DateTime @default(now())
 }
 
+model GuestComplaint {
+  id          Int       @id @default(autoincrement())
+  room        String
+  department  String
+  title       String
+  details     String
+  severity    String    @default("Medium")
+  reportedBy  String    @default("Staff")
+  updates     String    @default("")
+  status      String    @default("Open")
+  resolution  String?
+  createdAt   DateTime  @default(now())
+  resolvedAt  DateTime?
+}

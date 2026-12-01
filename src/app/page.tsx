@@ -9,6 +9,7 @@ export default function TamnovaPlatform() {
   const [rooms, setRooms] = useState([]);
   const [requests, setRequests] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [complaints, setComplaints] = useState([]);
   const [qrRoom, setQrRoom] = useState<string | null>(null);
   const [newAlert, setNewAlert] = useState<string | null>(null);
   const prevCount = useRef<number | null>(null);
@@ -40,6 +41,7 @@ export default function TamnovaPlatform() {
       setRooms(data.rooms || []);
       setRequests(newReqs);
       setReviews(data.reviews || []);
+      setComplaints(data.complaints || []);
     } catch {}
   };
 
@@ -76,11 +78,7 @@ export default function TamnovaPlatform() {
 
       <header className="max-w-6xl mx-auto bg-white border border-amber-300/60 px-6 py-3.5 rounded-full shadow-md flex flex-wrap justify-between items-center gap-4 mb-8">
         <div className="flex items-center gap-3.5">
-          <img
-            src="/logo.png"
-            alt="TAMNOVA Logo"
-            className="w-12 h-12 rounded-full object-cover border-2 border-amber-500 shadow-sm"
-          />
+          <img src="/logo.png" alt="TAMNOVA Logo" className="w-12 h-12 rounded-full object-cover border-2 border-amber-500 shadow-sm" />
           <div>
             <h1 className="text-xl font-black tracking-wide text-stone-900">TAMNOVA</h1>
             <p className="text-[11px] text-amber-700 font-bold tracking-widest uppercase">Technologies</p>
@@ -89,37 +87,27 @@ export default function TamnovaPlatform() {
 
         {!qrRoom && (
           <nav className="flex flex-wrap items-center bg-stone-200/80 p-1.5 rounded-full gap-1">
-            <button
-              type="button"
-              onClick={playBeep}
-              className="px-3 py-2 rounded-full text-xs font-bold text-stone-700 hover:bg-white transition"
-            >
+            <button type="button" onClick={playBeep} className="px-3 py-2 rounded-full text-xs font-bold text-stone-700 hover:bg-white transition">
               🔔
             </button>
             <button
               type="button"
               onClick={() => setTab("staff")}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition ${
-                tab === "staff" ? "bg-stone-900 text-white shadow-sm" : "text-stone-700 hover:text-stone-900"
-              }`}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition ${tab === "staff" ? "bg-stone-900 text-white shadow-sm" : "text-stone-700 hover:text-stone-900"}`}
             >
               Staff Desk
             </button>
             <button
               type="button"
               onClick={() => setTab("manager")}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition ${
-                tab === "manager" ? "bg-rose-700 text-white shadow-sm" : "text-stone-700 hover:text-stone-900"
-              }`}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition ${tab === "manager" ? "bg-rose-700 text-white shadow-sm" : "text-stone-700 hover:text-stone-900"}`}
             >
               👔 Managers
             </button>
             <button
               type="button"
               onClick={() => setTab("guest")}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition ${
-                tab === "guest" ? "bg-amber-600 text-white shadow-sm" : "text-stone-700 hover:text-stone-900"
-              }`}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition ${tab === "guest" ? "bg-amber-600 text-white shadow-sm" : "text-stone-700 hover:text-stone-900"}`}
             >
               Guest Portal
             </button>
@@ -132,11 +120,16 @@ export default function TamnovaPlatform() {
           <StaffDashboard
             rooms={rooms}
             requests={requests}
+            complaints={complaints}
             onUpdateStatus={(id: number, status: string) => postAction({ action: "updateRequest", id, status })}
             onUpdateRoom={(number: string, status: string, guestName: string | null) =>
               postAction({ action: "updateRoom", number, status, guestName })
             }
             onAddRoom={(number: string, type: string) => postAction({ action: "addRoom", number, type })}
+            onLogComplaint={(comp: any) => postAction({ action: "createComplaint", ...comp })}
+            onUpdateComplaint={(id: number, note: string, closeIssue: boolean) =>
+              postAction({ action: "updateComplaintLog", id, note, closeIssue })
+            }
           />
         )}
 
@@ -144,6 +137,7 @@ export default function TamnovaPlatform() {
           <ManagerDashboard
             requests={requests}
             reviews={reviews}
+            complaints={complaints}
             onSendReport={(email?: string) => postAction({ action: "sendReportNow", email })}
           />
         )}
