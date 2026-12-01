@@ -92,54 +92,27 @@ async function sendDailyHotelReport(targetEmail?: string) {
     <div style="font-family:sans-serif;color:#1e293b;">
       <h2>TAMNOVA PMS - Executive Manager Report (${new Date().toLocaleDateString()})</h2>
       <p>Requests: <strong>${requests.length}</strong> | Complaints: <strong>${complaints.length}</strong> | Rating: <strong>⭐ ${avgRating}/5</strong></p>
-      
       <h3>1. Department Operations</h3>
       <table style="border-collapse:collapse;width:100%;max-width:700px;text-align:left;margin-bottom:20px;">
-        <thead>
-          <tr style="background:#f1f5f9;">
-            <th style="padding:8px;border:1px solid #ddd;">Department</th>
-            <th style="padding:8px;border:1px solid #ddd;">Total</th>
-            <th style="padding:8px;border:1px solid #ddd;">Closed</th>
-            <th style="padding:8px;border:1px solid #ddd;">Avg Closure</th>
-          </tr>
-        </thead>
+        <thead><tr style="background:#f1f5f9;"><th style="padding:8px;border:1px solid #ddd;">Dept</th><th style="padding:8px;border:1px solid #ddd;">Total</th><th style="padding:8px;border:1px solid #ddd;">Closed</th><th style="padding:8px;border:1px solid #ddd;">Avg</th></tr></thead>
         <tbody>${summaryRows}</tbody>
       </table>
-
-      <h3>2. Guest Complaints Lifecycle Report (${complaints.length})</h3>
+      <h3>2. Guest Complaints (${complaints.length})</h3>
       <table style="border-collapse:collapse;width:100%;max-width:700px;text-align:left;margin-bottom:20px;">
-        <thead>
-          <tr style="background:#fee2e2;">
-            <th style="padding:8px;border:1px solid #ddd;">Room / Dept</th>
-            <th style="padding:8px;border:1px solid #ddd;">Issue</th>
-            <th style="padding:8px;border:1px solid #ddd;">Staff Action Log</th>
-            <th style="padding:8px;border:1px solid #ddd;">Status & Resolution</th>
-          </tr>
-        </thead>
-        <tbody>${complaintsRows || '<tr><td colspan="4" style="padding:8px;border:1px solid #ddd;">No complaints today</td></tr>'}</tbody>
+        <thead><tr style="background:#fee2e2;"><th style="padding:8px;border:1px solid #ddd;">Room</th><th style="padding:8px;border:1px solid #ddd;">Issue</th><th style="padding:8px;border:1px solid #ddd;">Updates</th><th style="padding:8px;border:1px solid #ddd;">Status</th></tr></thead>
+        <tbody>${complaintsRows || '<tr><td colspan="4" style="padding:8px;border:1px solid #ddd;">None</td></tr>'}</tbody>
       </table>
-
       <h3>3. Service Ratings (${reviews.length})</h3>
       <table style="border-collapse:collapse;width:100%;max-width:700px;text-align:left;">
-        <thead>
-          <tr style="background:#fef3c7;">
-            <th style="padding:8px;border:1px solid #ddd;">Room</th>
-            <th style="padding:8px;border:1px solid #ddd;">Service</th>
-            <th style="padding:8px;border:1px solid #ddd;">Rating</th>
-            <th style="padding:8px;border:1px solid #ddd;">Comment</th>
-          </tr>
-        </thead>
-        <tbody>${reviewsRows || '<tr><td colspan="4" style="padding:8px;border:1px solid #ddd;">No service reviews today</td></tr>'}</tbody>
+        <thead><tr style="background:#fef3c7;"><th style="padding:8px;border:1px solid #ddd;">Room</th><th style="padding:8px;border:1px solid #ddd;">Service</th><th style="padding:8px;border:1px solid #ddd;">Rating</th><th style="padding:8px;border:1px solid #ddd;">Comment</th></tr></thead>
+        <tbody>${reviewsRows || '<tr><td colspan="4" style="padding:8px;border:1px solid #ddd;">None</td></tr>'}</tbody>
       </table>
     </div>
   `;
 
   const transporter = nodemailer.createTransport({
     service: "gmail",
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
+    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
   });
 
   await transporter.sendMail({
@@ -219,10 +192,12 @@ export async function POST(req: Request) {
       return NextResponse.json(newComp);
     }
 
-    if (body.action === "updateComplaintLog") {
+    i    if (body.action === "updateComplaintLog") {
       const existing = await prisma.guestComplaint.findUnique({ where: { id: body.id } });
       const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      const newEntry = `[${timeStr}] ${body.note}`;
+      const mgr = body.managerName || "Manager";
+      const actionLabel = body.closeIssue ? `Closed by ${mgr}` : `Updated by ${mgr}`;
+      const newEntry = `[${timeStr}] (${actionLabel}): ${body.note}`;
       const combined = existing?.updates ? `${existing.updates}\n${newEntry}` : newEntry;
 
       const updated = await prisma.guestComplaint.update({
@@ -230,12 +205,13 @@ export async function POST(req: Request) {
         data: {
           updates: combined,
           status: body.closeIssue ? "Closed" : "In Progress",
-          resolution: body.closeIssue ? body.note : existing?.resolution,
+          resolution: body.closeIssue ? `${body.note} (Closed by ${mgr})` : existing?.resolution,
           resolvedAt: body.closeIssue ? new Date() : existing?.resolvedAt,
         },
       });
       return NextResponse.json(updated);
     }
+
 
     if (body.action === "updateRequest") {
       const updated = await prisma.serviceRequest.update({
@@ -248,10 +224,6 @@ export async function POST(req: Request) {
       return NextResponse.json(updated);
     }
 
-    if (body.action === "updateRoom") {
-      const updated = await prisma.room.update({
-        where: { number: body.number },
-        data: {
     if (body.action === "updateRoom") {
       const updated = await prisma.room.update({
         where: { number: body.number },

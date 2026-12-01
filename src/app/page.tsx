@@ -115,21 +115,17 @@ export default function TamnovaPlatform() {
         )}
       </header>
 
-      <section className="max-w-6xl mx-auto">
+      <      <section className="max-w-6xl mx-auto">
         {tab === "staff" && (
           <StaffDashboard
             rooms={rooms}
             requests={requests}
-            complaints={complaints}
             onUpdateStatus={(id: number, status: string) => postAction({ action: "updateRequest", id, status })}
             onUpdateRoom={(number: string, status: string, guestName: string | null) =>
               postAction({ action: "updateRoom", number, status, guestName })
             }
             onAddRoom={(number: string, type: string) => postAction({ action: "addRoom", number, type })}
             onLogComplaint={(comp: any) => postAction({ action: "createComplaint", ...comp })}
-            onUpdateComplaint={(id: number, note: string, closeIssue: boolean) =>
-              postAction({ action: "updateComplaintLog", id, note, closeIssue })
-            }
           />
         )}
 
@@ -138,6 +134,9 @@ export default function TamnovaPlatform() {
             requests={requests}
             reviews={reviews}
             complaints={complaints}
+            onUpdateComplaint={(id: number, note: string, closeIssue: boolean, managerName: string) =>
+              postAction({ action: "updateComplaintLog", id, note, closeIssue, managerName })
+            }
             onSendReport={(email?: string) => postAction({ action: "sendReportNow", email })}
           />
         )}
@@ -151,6 +150,3 @@ export default function TamnovaPlatform() {
           />
         )}
       </section>
-    </main>
-  );
-}
