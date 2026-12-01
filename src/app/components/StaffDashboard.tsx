@@ -4,8 +4,8 @@ import { QRCodeSVG } from "qrcode.react";
 
 const DEPARTMENTS = ["Housekeeping", "Room Service", "Maintenance", "Concierge"];
 
-export default function StaffDashboard({ rooms, requests, onUpdateStatus, onUpdateRoom, onAddRoom }: any) {
-  const [hostUrl, setHostUrl] = useState("http://192.168.8.162:3000");
+export default function StaffDashboard({ rooms, requests, reviews = [], onUpdateStatus, onUpdateRoom, onAddRoom }: any) {
+  const [hostUrl, setHostUrl] = useState("https://railway.app");
   const [newNum, setNewNum] = useState("");
   const [newType, setNewType] = useState("Deluxe King");
   const [now, setNow] = useState(0);
@@ -113,6 +113,7 @@ export default function StaffDashboard({ rooms, requests, onUpdateStatus, onUpda
           </button>
         </div>
       </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {rooms.map((room: any) => (
           <div key={room.number} className="bg-white p-5 rounded-3xl border border-stone-200/80 shadow-xs flex flex-col items-center text-center">
@@ -142,7 +143,6 @@ export default function StaffDashboard({ rooms, requests, onUpdateStatus, onUpda
           </div>
         ))}
       </div>
-
       <div className="bg-white rounded-3xl border border-stone-200/80 shadow-xs overflow-hidden">
         <div className="p-5 border-b border-stone-100 flex justify-between items-center">
           <h2 className="font-extrabold text-stone-800 text-sm">Live Guest Requests & Closure Time</h2>
@@ -199,6 +199,39 @@ export default function StaffDashboard({ rooms, requests, onUpdateStatus, onUpda
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Guest Reviews Summary */}
+      <div className="bg-white p-6 rounded-3xl border border-stone-200/80 shadow-xs space-y-4">
+        <div className="flex justify-between items-center">
+          <div>
+            <h2 className="font-extrabold text-stone-800 text-sm">Guest Reviews & Satisfaction ⭐</h2>
+            <p className="text-xs text-stone-400">Live feedback from guest rooms</p>
+          </div>
+          <div className="bg-amber-100 text-amber-800 px-4 py-1.5 rounded-full text-xs font-black">
+            Avg:{" "}
+            {reviews.length > 0
+              ? (reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length).toFixed(1)
+              : "5.0"}{" "}
+            / 5 ({reviews.length})
+          </div>
+        </div>
+
+        {reviews.length === 0 ? (
+          <p className="text-xs text-stone-400 text-center py-4">No guest reviews submitted yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {reviews.map((rev: any) => (
+              <div key={rev.id} className="bg-[#FAF8F5] p-4 rounded-2xl border border-stone-200/60">
+                <div className="flex justify-between items-center mb-1">
+                  <span className="font-extrabold text-xs text-stone-900">Room {rev.room}</span>
+                  <span className="text-xs">{"⭐".repeat(rev.rating)}</span>
+                </div>
+                <p className="text-xs text-stone-600">{rev.comment || "Rated stay without comment."}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

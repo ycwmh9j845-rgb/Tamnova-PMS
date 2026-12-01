@@ -23,6 +23,15 @@ async function sendDailyHotelReport(targetEmail?: string) {
     orderBy: { createdAt: "desc" },
   });
 
+  const reviews = await prisma.guestReview.findMany({
+    where: { createdAt: { gte: startOfDay } },
+  });
+
+  const avgRating =
+    reviews.length > 0
+      ? (reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length).toFixed(1)
+      : "N/A";
+
   const departments = ["Housekeeping", "Room Service", "Maintenance", "Concierge"];
   const summaryRows = departments
     .map((dept) => {
@@ -54,7 +63,7 @@ async function sendDailyHotelReport(targetEmail?: string) {
   const htmlReport = `
     <div style="font-family:sans-serif;color:#1e293b;">
       <h2>TAMNOVA PMS - Daily Operations Report (${new Date().toLocaleDateString()})</h2>
-      <p>Total Requests Today: <strong>${requests.length}</strong></p>
+      <p>Total Requests Today: <strong>${requests.length}</strong> | Guest Rating Today: <strong>⭐ ${avgRating} / 5 (${reviews.length} reviews)</strong></p>
       <table style="border-collapse:collapse;width:100%;max-width:600px;text-align:left;">
         <thead>
           <tr style="background:#f1f5f9;">
@@ -107,9 +116,10 @@ export async function GET() {
       rooms = await prisma.room.findMany({ orderBy: { number: "asc" } });
     }
     const requests = await prisma.serviceRequest.findMany({ orderBy: { createdAt: "desc" } });
-    return NextResponse.json({ rooms, requests });
+    const reviews = await prisma.guestReview.findMany({ orderBy: { createdAt: "desc" } });
+    return NextResponse.json({ rooms, requests, reviews });
   } catch (e) {
-    return NextResponse.json({ rooms: DEFAULT_ROOMS, requests: [], error: String(e) });
+    return NextResponse.json({ rooms: DEFAULT_ROOMS, requests: [], reviews: [], error: String(e) });
   }
 }
 
@@ -122,6 +132,13 @@ export async function POST(req: Request) {
         data: { room: body.room, category: body.category, details: body.details },
       });
       return NextResponse.json(newReq);
+    }
+
+    if (body.action === "createReview") {
+      const newRev = await prisma.guestReview.create({
+        data: { room: body.room, rating: Number(body.rating), comment: body.comment || "" },
+      });
+      return NextResponse.json(newRev);
     }
 
     if (body.action === "updateRequest") {

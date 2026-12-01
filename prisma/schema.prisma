@@ -24,3 +24,10 @@ model ServiceRequest {
   createdAt   DateTime  @default(now())
   completedAt DateTime?
 }
+model GuestReview {
+  id        Int      @id @default(autoincrement())
+  room      String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+}

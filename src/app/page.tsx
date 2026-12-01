@@ -7,6 +7,7 @@ export default function TamnovaPlatform() {
   const [tab, setTab] = useState<"staff" | "guest">("staff");
   const [rooms, setRooms] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [qrRoom, setQrRoom] = useState<string | null>(null);
   const [newAlert, setNewAlert] = useState<string | null>(null);
   const prevCount = useRef<number | null>(null);
@@ -37,6 +38,7 @@ export default function TamnovaPlatform() {
       prevCount.current = newReqs.length;
       setRooms(data.rooms || []);
       setRequests(newReqs);
+      setReviews(data.reviews || []);
     } catch {}
   };
 
@@ -118,6 +120,7 @@ export default function TamnovaPlatform() {
           <StaffDashboard
             rooms={rooms}
             requests={requests}
+            reviews={reviews}
             onUpdateStatus={(id: number, status: string) => postAction({ action: "updateRequest", id, status })}
             onUpdateRoom={(number: string, status: string, guestName: string | null) =>
               postAction({ action: "updateRoom", number, status, guestName })
@@ -129,6 +132,7 @@ export default function TamnovaPlatform() {
             rooms={rooms}
             defaultRoom={qrRoom}
             onAddRequest={(req: any) => postAction({ action: "createRequest", ...req })}
+            onAddReview={(rev: any) => postAction({ action: "createReview", ...rev })}
           />
         )}
       </section>
