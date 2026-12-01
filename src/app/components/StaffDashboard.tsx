@@ -1,11 +1,32 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
 export default function StaffDashboard({ rooms, requests, onUpdateStatus, onUpdateRoom, onAddRoom }: any) {
   const [hostUrl, setHostUrl] = useState("https://railway.app");
   const [newNum, setNewNum] = useState("");
   const [newType, setNewType] = useState("Deluxe King");
+  const [now, setNow] = useState<number>(0);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatTime = (iso?: string | null) => {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  };
+
+  const formatDuration = (createdAt: string, completedAt?: string | null) => {
+    if (!createdAt) return "0m 0s";
+    const end = completedAt ? new Date(completedAt).getTime() : now || Date.now();
+    const diffSec = Math.max(0, Math.floor((end - new Date(createdAt).getTime()) / 1000));
+    const mins = Math.floor(diffSec / 60);
+    const secs = diffSec % 60;
+    return `${mins}m ${secs}s`;
+  };
 
   return (
     <section className="space-y-8">
@@ -75,8 +96,9 @@ export default function StaffDashboard({ rooms, requests, onUpdateStatus, onUpda
       </div>
 
       <div className="bg-white rounded-3xl border border-stone-200/80 shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-stone-100">
-          <h2 className="font-extrabold text-stone-800 text-sm">Active Guest Requests</h2>
+        <div className="p-5 border-b border-stone-100 flex justify-between items-center">
+          <h2 className="font-extrabold text-stone-800 text-sm">Active Guest Requests & Live Timer</h2>
+          <span className="text-xs font-mono text-stone-400">{now ? new Date(now).toLocaleTimeString() : ""}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -85,6 +107,8 @@ export default function StaffDashboard({ rooms, requests, onUpdateStatus, onUpda
                 <th className="p-4">Room</th>
                 <th className="p-4">Department</th>
                 <th className="p-4">Service</th>
+                <th className="p-4">Requested At</th>
+                <th className="p-4">Elapsed / Closed</th>
                 <th className="p-4">Status</th>
               </tr>
             </thead>
@@ -94,6 +118,18 @@ export default function StaffDashboard({ rooms, requests, onUpdateStatus, onUpda
                   <td className="p-4 font-black text-stone-900">Room {req.room}</td>
                   <td className="p-4 text-xs font-bold text-stone-600">{req.category}</td>
                   <td className="p-4 font-bold text-stone-800">{req.details}</td>
+                  <td className="p-4 text-xs font-mono text-stone-500">{formatTime(req.createdAt)}</td>
+                  <td className="p-4">
+                    {req.status === "Completed" ? (
+                      <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+                        ✓ {formatDuration(req.createdAt, req.completedAt)}
+                      </span>
+                    ) : (
+                      <span className="bg-amber-100 text-amber-800 text-xs font-mono font-bold px-3 py-1 rounded-full">
+                        ⏱ {formatDuration(req.createdAt)}
+                      </span>
+                    )}
+                  </td>
                   <td className="p-4">
                     <select
                       value={req.status}

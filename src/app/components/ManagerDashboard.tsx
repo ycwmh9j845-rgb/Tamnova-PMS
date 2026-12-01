@@ -18,17 +18,26 @@ export default function ManagerDashboard({ requests, reviews = [], onSendReport 
 
   const getMins = (createdAt: string, endAt?: string | null) => {
     if (!createdAt) return 0;
-    const end = endAt ? new Date(endAt).getTime() : now;
-    if (!end) return 0;
+    const end = endAt ? new Date(endAt).getTime() : now || Date.now();
     return Math.max(0, Math.floor((end - new Date(createdAt).getTime()) / 60000));
+  };
+
+  const formatDuration = (createdAt: string, completedAt?: string | null) => {
+    if (!createdAt) return "0m 0s";
+    const end = completedAt ? new Date(completedAt).getTime() : now || Date.now();
+    const diffSec = Math.max(0, Math.floor((end - new Date(createdAt).getTime()) / 1000));
+    return `${Math.floor(diffSec / 60)}m ${diffSec % 60}s`;
+  };
+
+  const formatTime = (iso?: string | null) => {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   };
 
   if (!unlocked) {
     return (
       <div className="max-w-sm mx-auto bg-white p-8 rounded-3xl border border-stone-200 shadow-sm text-center space-y-5 mt-10">
-        <div className="w-14 h-14 bg-rose-100 text-rose-700 rounded-full flex items-center justify-center text-2xl mx-auto">
-          👔
-        </div>
+        <div className="w-14 h-14 bg-rose-100 text-rose-700 rounded-full flex items-center justify-center text-2xl mx-auto">👔</div>
         <div>
           <h2 className="text-xl font-black text-stone-900">Managers Portal</h2>
           <p className="text-xs text-stone-500 mt-1">Enter Manager PIN to view SLA Delays, Ratings & Reports</p>
@@ -67,8 +76,11 @@ export default function ManagerDashboard({ requests, reviews = [], onSendReport 
       : "5.0";
 
   const exportCSV = () => {
-    const rows = ["ID,Room,Department,Service,Status,Mins"].concat(
-      requests.map((r: any) => `${r.id},${r.room},${r.category},"${r.details}",${r.status},${getMins(r.createdAt, r.completedAt)}`)
+    const rows = ["ID,Room,Department,Service,RequestedAt,CompletedAt,Duration,Status"].concat(
+      requests.map(
+        (r: any) =>
+          `${r.id},${r.room},${r.category},"${r.details}",${formatTime(r.createdAt)},${formatTime(r.completedAt)},${formatDuration(r.createdAt, r.completedAt)},${r.status}`
+      )
     );
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
@@ -78,11 +90,10 @@ export default function ManagerDashboard({ requests, reviews = [], onSendReport 
 
   return (
     <section className="space-y-8">
-      {/* Top Bar */}
       <div className="bg-white p-5 rounded-3xl border border-stone-200 shadow-xs flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="font-black text-stone-900 text-base">👔 Executive Manager Dashboard</h2>
-          <p className="text-xs text-stone-400">Confidential Delays, Service Ratings & Daily Reports</p>
+          <p className="text-xs text-stone-400">Live Time Tracking, SLA Delays, Service Ratings & Reports</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={exportCSV} className="bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-full hover:bg-emerald-700">
@@ -109,7 +120,7 @@ export default function ManagerDashboard({ requests, reviews = [], onSendReport 
                 <span>
                   <strong className="text-stone-900">Room {r.room}</strong> • {r.category} ({r.details})
                 </span>
-                <span className="bg-rose-600 text-white font-bold px-3 py-1 rounded-full">⚠️ {getMins(r.createdAt)} mins</span>
+                <span className="bg-rose-600 text-white font-mono font-bold px-3 py-1 rounded-full">⚠️ {formatDuration(r.createdAt)}</span>
               </div>
             ))}
           </div>
@@ -137,6 +148,53 @@ export default function ManagerDashboard({ requests, reviews = [], onSendReport 
         })}
       </div>
 
+      {/* Full Operations Time Log */}
+      <div className="bg-white rounded-3xl border border-stone-200 shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-stone-100 flex justify-between items-center">
+          <h3 className="font-extrabold text-stone-900 text-sm">⏱️ Operations Time Audit Log</h3>
+          <span className="text-xs font-mono text-stone-400">{now ? new Date(now).toLocaleTimeString() : ""}</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#FAF8F5] text-[11px] uppercase text-stone-400">
+              <tr>
+                <th className="p-4">Room</th>
+                <th className="p-4">Department</th>
+                <th className="p-4">Service</th>
+                <th className="p-4">Start Time</th>
+                <th className="p-4">End Time</th>
+                <th className="p-4">Duration</th>
+                <th className="p-4">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {requests.map((r: any) => {
+                const late = r.status !== "Completed" && getMins(r.createdAt) >= 10;
+                return (
+                  <tr key={r.id} className={late ? "bg-rose-50/70" : "hover:bg-[#FAF8F5]"}>
+                    <td className="p-4 font-black text-stone-900">Room {r.room}</td>
+                    <td className="p-4 font-bold text-stone-600">{r.category}</td>
+                    <td className="p-4 font-bold text-stone-800">{r.details}</td>
+                    <td className="p-4 font-mono text-stone-500">{formatTime(r.createdAt)}</td>
+                    <td className="p-4 font-mono text-stone-500">{formatTime(r.completedAt)}</td>
+                    <td className="p-4 font-mono font-bold">
+                      {r.status === "Completed" ? (
+                        <span className="text-emerald-700">{formatDuration(r.createdAt, r.completedAt)}</span>
+                      ) : late ? (
+                        <span className="text-rose-600">⚠️ {formatDuration(r.createdAt)}</span>
+                      ) : (
+                        <span className="text-amber-700">{formatDuration(r.createdAt)}</span>
+                      )}
+                    </td>
+                    <td className="p-4 font-bold">{r.status}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       {/* Confidential Service Ratings */}
       <div className="bg-white p-6 rounded-3xl border border-amber-200 shadow-xs space-y-4">
         <div className="flex justify-between items-center">
@@ -144,62 +202,3 @@ export default function ManagerDashboard({ requests, reviews = [], onSendReport 
             <h3 className="font-extrabold text-stone-900 text-sm">⭐ Guest Service Ratings</h3>
             <p className="text-xs text-stone-400">Private service-level feedback</p>
           </div>
-          <span className="bg-amber-100 text-amber-800 px-4 py-1.5 rounded-full text-xs font-black">
-            Avg: {avgRating} / 5 ({reviews.length})
-          </span>
-        </div>
-
-        {reviews.length === 0 ? (
-          <p className="text-xs text-stone-400 text-center py-4">No service ratings submitted yet.</p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {reviews.map((rev: any) => (
-              <div key={rev.id} className="bg-[#FAF8F5] p-4 rounded-2xl border border-amber-200/70">
-                <div className="flex justify-between items-center mb-1">
-                  <span className="font-extrabold text-xs text-stone-900">Room {rev.room}</span>
-                  <span className="text-xs">{"⭐".repeat(rev.rating)}</span>
-                </div>
-                <p className="text-[11px] font-bold text-amber-700 mb-1">{rev.service}</p>
-                <p className="text-xs text-stone-600">{rev.comment || "Rated without comment."}</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Send Instant Email Report */}
-      <div className="bg-white p-6 rounded-3xl border border-stone-200 shadow-xs flex flex-wrap justify-between items-center gap-3">
-        <div>
-          <h3 className="font-extrabold text-stone-800 text-sm">📧 Instant Email Report</h3>
-          <p className="text-xs text-stone-400">Auto-sends daily at 23:59, or send right now</p>
-        </div>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setSending(true);
-            try {
-              await onSendReport(reportEmail || undefined);
-              alert("✅ Manager Report Sent via Email!");
-            } catch {
-              alert("Failed to send email. Check .env credentials.");
-            } finally {
-              setSending(false);
-            }
-          }}
-          className="flex flex-wrap gap-2"
-        >
-          <input
-            type="email"
-            value={reportEmail}
-            onChange={(e) => setReportEmail(e.target.value)}
-            placeholder="Manager email (optional)..."
-            className="bg-[#FAF8F5] border border-stone-200 px-4 py-2 rounded-full text-xs font-bold focus:outline-none"
-          />
-          <button type="submit" disabled={sending} className="bg-stone-900 text-white px-4 py-2 rounded-full text-xs font-bold hover:bg-stone-700">
-            {sending ? "Sending..." : "Send Report Now"}
-          </button>
-        </form>
-      </div>
-    </section>
-  );
-}
